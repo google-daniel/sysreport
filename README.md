@@ -69,17 +69,7 @@ Then pick the endpoint in the model combo and ask things like *“why is CPU spi
 
 ## Architecture
 
-```
-┌────────────────────────────┐        ┌──────────────────────────┐
-│  Show-SysReportGui.ps1     │  JSON  │  SysReport.exe (.NET 8)  │
-│  WPF UI (Material 3)       │ ◄───── │  Win32 sampling engine   │
-│  sidebar · pages · themes  │        │  2 snapshots → deltas    │
-└──────────────┬─────────────┘        └──────────────────────────┘
-               │ optional chat
-        ┌──────▼──────────┐
-        │ Ollama / OpenAI │   any OpenAI-compatible endpoint
-        └─────────────────┘
-```
+![Architecture](docs/architecture.png)
 
 - **Engine** — C# console app: `GlobalMemoryStatusEx`, `GetSystemTimes`, process/network delta sampling → single JSON
 - **UI** — PowerShell + WPF (XAML), DispatcherTimers (1 s clock / 5 s data / 30 s health / 60 s slow pages)
