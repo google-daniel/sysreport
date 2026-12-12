@@ -744,6 +744,13 @@ $xaml = @'
             <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="0,0,0,10">
               <TextBlock Text="Model" Foreground="{DynamicResource Brush.TextMuted}" VerticalAlignment="Center" Margin="0,0,8,0" FontSize="13"/>
               <ComboBox x:Name="cmbModel" Width="260"/>
+              <Button x:Name="btnNewChat" Style="{StaticResource TonalButton}" Margin="8,0,0,0" Padding="14,6"
+                      ToolTipService.ToolTip="Clear conversation history">
+                <StackPanel Orientation="Horizontal">
+                  <TextBlock FontFamily="Segoe MDL2 Assets" Text="&#xE892;" FontSize="13" Margin="0,1,7,0"/>
+                  <TextBlock Text="New chat" VerticalAlignment="Center"/>
+                </StackPanel>
+              </Button>
               <Button x:Name="btnEndpoints" Style="{StaticResource TonalButton}" Margin="8,0,0,0" Padding="14,6"
                       ToolTipService.ToolTip="Register custom AI endpoints and API keys">
                 <StackPanel Orientation="Horizontal">
@@ -990,6 +997,7 @@ $rbAbout      = $window.FindName('rbAbout')
 $chipMem      = $window.FindName('chipMem')
 $chipMemText  = $window.FindName('chipMemText')
 $btnEndpoints = $window.FindName('btnEndpoints')
+$btnNewChat   = $window.FindName('btnNewChat')
 $btnExport    = $window.FindName('btnExport')
 $chkAuto      = $window.FindName('chkAuto')
 $txtStatus    = $window.FindName('txtStatus')
@@ -1661,12 +1669,23 @@ function Send-Chat {
     Add-ChatBubble 'sys' 'Thinking...'
 
     $prompt = "You are an assistant embedded in a Windows System Monitor. Answer the user's question about THIS machine using only the snapshot below. If the snapshot lacks the answer, say what is missing. Be concise. Reply in the same language the user writes in." + "`n`nSNAPSHOT:`n" + (Get-ChatContext)
+
+    # Conversation history: include the last 8 user/assistant turns so the model
+    # keeps context across questions (sys/error/thinking bubbles are excluded)
+    $history = New-Object 'System.Collections.Generic.List[object]'
+    foreach ($msg in $script:chat) {
+        if ($msg.Role -eq 'user') { $history.Add(@{ role = 'user'; content = [string]$msg.Text }) }
+        elseif ($msg.Role -eq 'ai') { $history.Add(@{ role = 'assistant'; content = [string]$msg.Text }) }
+    }
+    while ($history.Count -gt 8) { $history.RemoveAt(0) }
+
+    $messages = New-Object 'System.Collections.Generic.List[object]'
+    $messages.Add(@{ role = 'system'; content = $prompt })
+    foreach ($h in $history) { $messages.Add($h) }
+
     $body = @{
         model    = $choice.model
-        messages = @(
-            @{ role = 'system'; content = $prompt }
-            @{ role = 'user';   content = $q }
-        )
+        messages = $messages.ToArray()
         stream   = $false
     } | ConvertTo-Json -Depth 6
 
@@ -2218,6 +2237,13 @@ $window.Add_KeyDown({
         $e.Handled = $true
         Toggle-Sidebar
     }
+})
+
+$btnNewChat.Add_Click({
+    if ($script:chatJob) { return }   # don't clear mid-request
+    $script:chat.Clear()
+    Refresh-Chat
+    Add-ChatBubble 'sys' 'Conversation cleared. Ask anything about this machine.'
 })
 
 $btnEndpoints.Add_Click({
