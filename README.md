@@ -18,14 +18,17 @@
 
 ## Features
 
-- **Dashboard** — live CPU / memory bars with status chips, 5-minute history sparklines
-- **Disks** — per-volume usage at a glance
+- **Dashboard** — live CPU / memory / GPU bars with status chips, 5-minute history sparklines, clickable summary cards
+- **Disks** — per-volume usage at a glance + live read/write MB/s
 - **Network** — adapters with live recv/send throughput
-- **Processes** — per-process CPU % sampled via Win32 deltas, searchable
+- **Processes** — per-process CPU % sampled via Win32 deltas, searchable, **end process** from a context menu (protected processes refused)
 - **Events** — last 24 h system log errors & warnings
 - **Services & Startup** — running state, start type, Run keys + startup folders
 - **Health** — SMART storage, battery, thermal zones, WHEA errors, TPM, BIOS/board info
+- **Alerts** — toast notifications when CPU or memory crosses 90 % (5 min cooldown)
+- **System tray** — lives in the tray on minimize, tooltip shows live CPU/memory, double-click to restore
 - **AI Chat** — ask an LLM about *this machine*, with a live snapshot as context
+  - **Conversation history** — the model remembers the last turns; *New chat* resets
   - **Markdown rendering** (headings, lists, bold, inline code, code blocks)
   - **Custom endpoints** — any OpenAI-compatible API, keys DPAPI-encrypted per user
 - **Dark & Light themes** — Google Material Design 3 palette, one-click switch (persisted)
@@ -71,7 +74,7 @@ Then pick the endpoint in the model combo and ask things like *“why is CPU spi
 
 ![Architecture](docs/architecture-v5.png)
 
-- **Engine** — C# console app: `GlobalMemoryStatusEx`, `GetSystemTimes`, process/network delta sampling → single JSON
+- **Engine** — C# console app: `GlobalMemoryStatusEx`, `GetSystemTimes`, GPU Engine counters, `PhysicalDisk` IO rates, process/network delta sampling → single JSON
 - **UI** — PowerShell + WPF (XAML), DispatcherTimers (1 s clock / 5 s data / 30 s health / 60 s slow pages)
 - **Chat** — background jobs keep the UI responsive; answers rendered from markdown
 
@@ -86,7 +89,18 @@ sysreport/
 │   └── SysReport.csproj
 ├── ai-endpoints.json       # your AI endpoints (gitignored - DPAPI keys)
 ├── ui-prefs.json           # theme + sidebar prefs (gitignored)
-└── docs/                   # screenshots
+├── tests/
+│   └── full-test.ps1       # 21-check UI test suite (UIA)
+└── docs/                   # screenshots + architecture diagram
+```
+
+## Testing
+
+A UIA-based smoke suite covers startup, theme/sidebar persistence, all 8 pages,
+grid content, GPU values and chat state:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File tests\full-test.ps1
 ```
 
 ## Notes
