@@ -69,7 +69,7 @@ Then pick the endpoint in the model combo and ask things like *“why is CPU spi
 
 ## Architecture
 
-![Architecture](docs/architecture-v3.png)
+![Architecture](docs/architecture-v5.png)
 
 - **Engine** — C# console app: `GlobalMemoryStatusEx`, `GetSystemTimes`, process/network delta sampling → single JSON
 - **UI** — PowerShell + WPF (XAML), DispatcherTimers (1 s clock / 5 s data / 30 s health / 60 s slow pages)
