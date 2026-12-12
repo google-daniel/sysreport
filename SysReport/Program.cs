@@ -29,6 +29,58 @@ static class Program
         public Dictionary<string, NetInfo> Net = new Dictionary<string, NetInfo>();
         public double GpuUtil = -1;
         public double GpuMem = -1;
+        public Dictionary<string, DiskIo> Disk = new Dictionary<string, DiskIo>();
+    }
+
+    class DiskIo { public double ReadMBps; public double WriteMBps; }
+
+    // PhysicalDisk rate counters (discovered once)
+    static List<Tuple<string, PerformanceCounter, PerformanceCounter>> diskCounters = null;
+    static DateTime diskCounterRefresh = DateTime.MinValue;
+
+    static void RefreshDiskCounters()
+    {
+        diskCounters = new List<Tuple<string, PerformanceCounter, PerformanceCounter>>();
+        try
+        {
+            var cat = new PerformanceCounterCategory("PhysicalDisk");
+            foreach (var inst in cat.GetInstanceNames())
+            {
+                if (inst == "_Total") continue;
+                try
+                {
+                    var r = new PerformanceCounter("PhysicalDisk", "Disk Read Bytes/sec", inst, true);
+                    var w = new PerformanceCounter("PhysicalDisk", "Disk Write Bytes/sec", inst, true);
+                    r.NextValue();  // prime rate counters
+                    w.NextValue();
+                    diskCounters.Add(Tuple.Create(inst, r, w));
+                }
+                catch { }
+            }
+            diskCounterRefresh = DateTime.Now;
+        }
+        catch { diskCounters = null; }
+    }
+
+    static Dictionary<string, DiskIo> ReadDiskIo()
+    {
+        if (diskCounters == null || (DateTime.Now - diskCounterRefresh).TotalSeconds > 60)
+        {
+            RefreshDiskCounters();
+            if (diskCounters == null || diskCounters.Count == 0) return new Dictionary<string, DiskIo>();
+        }
+        var dict = new Dictionary<string, DiskIo>();
+        try
+        {
+            foreach (var t in diskCounters)
+            {
+                double r = t.Item2.NextValue() / 1048576.0;
+                double w = t.Item3.NextValue() / 1048576.0;
+                dict[t.Item1] = new DiskIo { ReadMBps = Math.Round(r, 2), WriteMBps = Math.Round(w, 2) };
+            }
+        }
+        catch { }
+        return dict;
     }
 
     // GPU Engine counter instances are discovered lazily and cached
@@ -136,6 +188,10 @@ static class Program
         var snapB = TakeSnapshot();
         double wallSec = Math.Max(0.001, (snapB.Wall - snapA.Wall).TotalSeconds);
 
+        var diskA = ReadDiskIo();   // prime rate counters
+        Thread.Sleep(200);
+        var diskIo = ReadDiskIo();  // real rates over ~200ms
+
         // GPU utilization: average of two instantaneous readings
         double gpuA = ReadGpuUtil();
         double gpuB = ReadGpuUtil();
@@ -194,6 +250,9 @@ static class Program
                 utilizationPercent = gpuLoad,
                 memoryMB = gpuMem >= 0 ? gpuMem : (object)null,
             },
+            ["diskIo"] = diskIo.Values
+                .Select(d => new { readMBps = d.ReadMBps, writeMBps = d.WriteMBps })
+                .ToList(),
             ["processCpu"] = processCpu,
             ["netRate"] = netRate,
             ["memory"] = GetMemoryInfo(),

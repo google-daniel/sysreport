@@ -589,23 +589,27 @@ $xaml = @'
             </Border>
           </StackPanel>
           <StackPanel Grid.Column="1" Margin="2,6,0,0">
-            <Border Style="{StaticResource ModernCard}" Margin="0,0,0,12">
+            <Border Style="{StaticResource ModernCard}" Margin="0,0,0,12" Cursor="Hand"
+                    x:Name="cardTopProcs">
               <StackPanel>
                 <TextBlock Text="TOP PROCESSES (CPU)" Style="{StaticResource CardTitle}"/>
                 <TextBlock x:Name="txtTopProcs" Foreground="{DynamicResource Brush.Text}" FontSize="13" LineHeight="22"/>
+                <TextBlock Text="Click to open Processes" Foreground="{DynamicResource Brush.TextMuted}" FontSize="11" Margin="0,8,0,0"/>
               </StackPanel>
             </Border>
-            <Border Style="{StaticResource ModernCard}" Margin="0,0,0,12">
+            <Border Style="{StaticResource ModernCard}" Margin="0,0,0,12" Cursor="Hand" x:Name="cardDisks">
               <StackPanel>
                 <TextBlock Text="DISKS" Style="{StaticResource CardTitle}"/>
                 <TextBlock x:Name="txtDiskMini" Foreground="{DynamicResource Brush.Text}" FontSize="13" LineHeight="22"/>
+                <TextBlock Text="Click to open Disks" Foreground="{DynamicResource Brush.TextMuted}" FontSize="11" Margin="0,8,0,0"/>
               </StackPanel>
             </Border>
-            <Border Style="{StaticResource ModernCard}">
+            <Border Style="{StaticResource ModernCard}" Cursor="Hand" x:Name="cardHealth">
               <StackPanel>
                 <TextBlock Text="HEALTH" Style="{StaticResource CardTitle}"/>
                 <TextBlock x:Name="txtHealthBrief" Foreground="{DynamicResource Brush.SuccessText}"
                            FontSize="14" FontWeight="Medium"/>
+                <TextBlock Text="Click to open Health" Foreground="{DynamicResource Brush.TextMuted}" FontSize="11" Margin="0,8,0,0"/>
               </StackPanel>
             </Border>
           </StackPanel>
@@ -613,7 +617,17 @@ $xaml = @'
 
         <!-- Disks -->
         <Grid x:Name="pageDisks" Visibility="Collapsed" Margin="0,6,0,0">
-          <Border Background="{DynamicResource Brush.Surface}" CornerRadius="12">
+          <DockPanel>
+            <Border DockPanel.Dock="Top" Background="{DynamicResource Brush.Card}" CornerRadius="12"
+                    Padding="16,10" Margin="0,0,0,10">
+              <StackPanel Orientation="Horizontal">
+                <TextBlock Text="DISK I/O" Style="{StaticResource CardTitle}" Margin="0,0,14,0" VerticalAlignment="Center"/>
+                <TextBlock x:Name="txtDiskIo" Text="read 0 MB/s   write 0 MB/s"
+                           Foreground="{DynamicResource Brush.AccentBlue}" FontSize="14" FontWeight="Medium"
+                           VerticalAlignment="Center"/>
+              </StackPanel>
+            </Border>
+            <Border Background="{DynamicResource Brush.Surface}" CornerRadius="12">
             <DataGrid x:Name="gridDisks" Style="{StaticResource DarkGrid}">
               <DataGrid.Columns>
                 <DataGridTextColumn Header="Drive" Binding="{Binding name}" Width="90"/>
@@ -623,7 +637,8 @@ $xaml = @'
                 <DataGridTextColumn Header="Used %" Binding="{Binding usedPct}" Width="90"/>
               </DataGrid.Columns>
             </DataGrid>
-          </Border>
+            </Border>
+          </DockPanel>
         </Grid>
 
         <!-- Network -->
@@ -648,6 +663,11 @@ $xaml = @'
             <TextBox x:Name="txtProcSearch" DockPanel.Dock="Top" Margin="0,0,0,10" Style="{StaticResource DarkSearch}"/>
             <Border Background="{DynamicResource Brush.Surface}" CornerRadius="12">
               <DataGrid x:Name="gridProc" Style="{StaticResource DarkGrid}">
+                <DataGrid.ContextMenu>
+                  <ContextMenu>
+                    <MenuItem x:Name="menuKillProc" Header="End process"/>
+                  </ContextMenu>
+                </DataGrid.ContextMenu>
                 <DataGrid.Columns>
                   <DataGridTextColumn Header="PID" Binding="{Binding pid}" Width="80"/>
                   <DataGridTextColumn Header="Name" Binding="{Binding name}" Width="*"/>
@@ -790,6 +810,20 @@ $xaml = @'
         </Grid>
       </Grid>
     </Grid>
+    <!-- Alert toast overlay -->
+    <Border x:Name="alertToast" Grid.Row="0" Visibility="Collapsed" HorizontalAlignment="Right"
+            VerticalAlignment="Top" Margin="0,10,10,0" Background="{DynamicResource Brush.ChatBubbleErr}"
+            CornerRadius="12" Padding="16,10" MaxWidth="420" Panel.ZIndex="99">
+      <Border.Effect>
+        <DropShadowEffect BlurRadius="16" ShadowDepth="2" Opacity="0.35"/>
+      </Border.Effect>
+      <StackPanel Orientation="Horizontal">
+        <TextBlock FontFamily="Segoe MDL2 Assets" Text="&#xE7BA;" FontSize="16"
+                   Foreground="{DynamicResource Brush.ChatErrText}" VerticalAlignment="Center" Margin="0,0,10,0"/>
+        <TextBlock x:Name="alertToastText" Foreground="{DynamicResource Brush.ChatErrText}"
+                   FontSize="13" FontWeight="Medium" TextWrapping="Wrap" VerticalAlignment="Center"/>
+      </StackPanel>
+    </Border>
   </Grid>
 </Window>
 '@
@@ -972,10 +1006,14 @@ $btnRefresh   = $window.FindName('btnRefresh')
 $btnTheme     = $window.FindName('btnTheme')
 $txtThemeIcon = $window.FindName('txtThemeIcon')
 $btnNavToggle = $window.FindName('btnNavToggle')
+$cardTopProcs = $window.FindName('cardTopProcs')
+$cardDisks    = $window.FindName('cardDisks')
+$cardHealth   = $window.FindName('cardHealth')
 $navPanel     = $window.FindName('navPanel')
 $navColumn    = $window.FindName('navColumn')
 $txtTopProcs  = $window.FindName('txtTopProcs')
 $txtDiskMini  = $window.FindName('txtDiskMini')
+$txtDiskIo    = $window.FindName('txtDiskIo')
 $txtHealthBrief = $window.FindName('txtHealthBrief')
 $chipCpu      = $window.FindName('chipCpu')
 $chipCpuText  = $window.FindName('chipCpuText')
@@ -984,6 +1022,8 @@ $txtGpuPct    = $window.FindName('txtGpuPct')
 $chipGpu      = $window.FindName('chipGpu')
 $chipGpuText  = $window.FindName('chipGpuText')
 $txtGpuModel  = $window.FindName('txtGpuModel')
+$alertToast     = $window.FindName('alertToast')
+$alertToastText = $window.FindName('alertToastText')
 $rbOverview   = $window.FindName('rbOverview')
 $rbDisks      = $window.FindName('rbDisks')
 $rbNetwork    = $window.FindName('rbNetwork')
@@ -1017,6 +1057,7 @@ $chartMem     = $window.FindName('chartMem')
 $gridDisks    = $window.FindName('gridDisks')
 $gridNet      = $window.FindName('gridNet')
 $txtProcSearch = $window.FindName('txtProcSearch')
+$menuKillProc  = $window.FindName('menuKillProc')
 $gridProc     = $window.FindName('gridProc')
 $gridEvents   = $window.FindName('gridEvents')
 $chkSvcRunning = $window.FindName('chkSvcRunning')
@@ -2109,6 +2150,15 @@ function Update-Data {
         $chipMemText.Text = switch ($memState) { 2 { 'High' } 1 { 'Elevated' } default { 'Normal' } }
         $chipMemText.Foreground = switch ($memState) { 2 { $script:brushErr } 1 { $script:brushWarnY } default { $script:brushOk } }
 
+        Check-Alerts
+
+        # Disk IO totals (sum over physical disks)
+        try {
+            $rSum = 0.0; $wSum = 0.0
+            foreach ($d in @($data.diskIo)) { $rSum += [double]$d.readMBps; $wSum += [double]$d.writeMBps }
+            $txtDiskIo.Text = ('read ' + [math]::Round($rSum, 2) + ' MB/s    write ' + [math]::Round($wSum, 2) + ' MB/s')
+        } catch { }
+
         # GPU card
         if ($null -ne $data.gpu) {
             $gpuLoad = [double]$data.gpu.utilizationPercent
@@ -2162,6 +2212,43 @@ Host        : Windows PowerShell $($PSVersionTable.PSVersion)
     }
     catch {
         Set-Status ('Error: ' + $_.Exception.Message) $brushErr
+    }
+}
+
+# --- Alerts (CPU / memory thresholds, 5 min cooldown per metric) -------------
+$script:lastAlert = @{}
+$alertHideTimer = New-Object System.Windows.Threading.DispatcherTimer
+$alertHideTimer.Interval = [TimeSpan]::FromSeconds(6)
+$alertHideTimer.Add_Tick({
+    $alertHideTimer.Stop()
+    $alertToast.Visibility = [System.Windows.Visibility]::Collapsed
+})
+
+function Show-AlertToast([string]$msg) {
+    $alertToastText.Text = $msg
+    $alertToast.Visibility = [System.Windows.Visibility]::Visible
+    $alertHideTimer.Stop()
+    $alertHideTimer.Start()
+}
+
+function Check-Alerts {
+    $now = Get-Date
+    $limit = $now.AddMinutes(-5)
+    $cpu = [double]($barCpu.Value)
+    $mem = [double]($barMem.Value)
+    if ($cpu -ge 90) {
+        $last = $script:lastAlert['cpu']
+        if (-not $last -or $last -lt $limit) {
+            $script:lastAlert['cpu'] = $now
+            Show-AlertToast ('CPU load is high: ' + [math]::Round($cpu) + '%')
+        }
+    }
+    if ($mem -ge 90) {
+        $last = $script:lastAlert['mem']
+        if (-not $last -or $last -lt $limit) {
+            $script:lastAlert['mem'] = $now
+            Show-AlertToast ('Memory usage is high: ' + [math]::Round($mem) + '%')
+        }
     }
 }
 
@@ -2230,12 +2317,41 @@ $btnTheme.Add_Click({
 
 $btnNavToggle.Add_Click({ Toggle-Sidebar })
 
+$cardTopProcs.Add_MouseLeftButtonUp({ Show-Page 'Processes' })
+$cardDisks.Add_MouseLeftButtonUp({ Show-Page 'Disks' })
+$cardHealth.Add_MouseLeftButtonUp({ Show-Page 'Health' })
+
 $window.Add_KeyDown({
     param($sender, $e)
     if ($e.Key -eq [System.Windows.Input.Key]::B -and
         ($e.KeyboardModifiers -band [System.Windows.Input.ModifierKeys]::Control)) {
         $e.Handled = $true
         Toggle-Sidebar
+    }
+})
+
+$menuKillProc.Add_Click({
+    $sel = $gridProc.SelectedItem
+    if (-not $sel) { return }
+    $pid2 = [int]$sel.pid
+    $name = [string]$sel.name
+    if ($name -in @('System', 'Idle', 'Wininit', 'Winlogon', 'csrss', 'services', 'lsass', 'smss', 'Memory Compression')) {
+        Set-Status ('Refusing to end protected process: ' + $name) $script:brushErr
+        return
+    }
+    $own = Get-Process -Id $pid -ErrorAction SilentlyContinue
+    $res = [System.Windows.MessageBox]::Show(
+        ("End process `"" + $name + "`" (PID " + $pid2 + ")?"),
+        'Confirm', [System.Windows.MessageBoxButton]::YesNo,
+        [System.Windows.MessageBoxImage]::Warning)
+    if ($res -ne [System.Windows.MessageBoxResult]::Yes) { return }
+    try {
+        Stop-Process -Id $pid2 -Force -ErrorAction Stop
+        Set-Status ('Ended process ' + $name + ' (PID ' + $pid2 + ')') $script:brushOk
+        Update-Data
+    }
+    catch {
+        Set-Status ('Failed to end ' + $name + ': ' + $_.Exception.Message) $script:brushErr
     }
 })
 
@@ -2324,6 +2440,55 @@ $btnExport.Add_Click({
 })
 
 $window.Add_Loaded({ Draw-AllCharts })
+
+# --- System tray -----------------------------------------------------------------
+Add-Type -AssemblyName System.Windows.Forms
+$script:tray = New-Object System.Windows.Forms.NotifyIcon
+$script:tray.Text = 'SysReport'
+$script:tray.Icon = [System.Drawing.SystemIcons]::Information
+$script:tray.Visible = $true
+
+$trayMenu = New-Object System.Windows.Forms.ContextMenuStrip
+$showItem = $trayMenu.Items.Add('Show SysReport')
+$showItem.Add_Click({
+    $window.Show()
+    $window.WindowState = [System.Windows.WindowState]::Normal
+    $window.Activate()
+})
+$exitItem = $trayMenu.Items.Add('Exit')
+$exitItem.Add_Click({
+    $script:tray.Visible = $false
+    $window.Close()
+})
+$script:tray.ContextMenuStrip = $trayMenu
+$script:tray.Add_DoubleClick({
+    $window.Show()
+    $window.WindowState = [System.Windows.WindowState]::Normal
+    $window.Activate()
+})
+
+# minimize to tray instead of taskbar
+$window.Add_StateChanged({
+    if ($window.WindowState -eq [System.Windows.WindowState]::Minimized) {
+        $window.Hide()
+    }
+})
+
+# update tray tooltip with CPU/mem on each refresh (inside Update-Data the
+# values are already set on bars; do it here via a light hook)
+$trayUpdateTimer = New-Object System.Windows.Threading.DispatcherTimer
+$trayUpdateTimer.Interval = [TimeSpan]::FromSeconds(5)
+$trayUpdateTimer.Add_Tick({
+    try {
+        $script:tray.Text = ('SysReport - CPU ' + [int]$barCpu.Value + '% / Mem ' + [int]$barMem.Value + '%')
+    } catch { }
+})
+$trayUpdateTimer.Start()
+
+# cleanup on close
+$window.Add_Closed({
+    try { $script:tray.Visible = $false; $script:tray.Dispose() } catch { }
+})
 
 # --- Launch -------------------------------------------------------------------------
 Set-Theme $script:theme
