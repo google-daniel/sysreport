@@ -12,7 +12,7 @@
 
 ![SysReport dark theme](docs/screenshot-dark.png)
 
-*Dark theme — dashboard with live CPU/memory history, status chips and elevation cards*
+*Dark theme — dashboard with live CPU/memory history, status chips and elevation cards (demo machine)*
 
 </div>
 

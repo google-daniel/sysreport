@@ -11,7 +11,10 @@
       refresh at most once per 30-60 s
 .EXAMPLE
     .\Show-SysReportGui.ps1
+.EXAMPLE
+    .\Show-SysReportGui.ps1 -Demo   # fake machine identity for screenshots
 #>
+param([switch]$Demo)
 
 $ErrorActionPreference = 'Stop'
 
@@ -802,6 +805,7 @@ $script:sidebarShown = $prefs.sidebarShown
 
 # --- Theme system: Material 3 dark / light -------------------------------------
 $script:theme = 'Dark'
+$script:demo = [bool]$Demo
 
 function New-ThemeDictionary([string]$mode) {
     $d = New-Object Windows.ResourceDictionary
@@ -1966,10 +1970,18 @@ function Update-Data {
         $script:lastData = $data
 
         # Computer card
-        $txtCompName.Text = $data.computer.name
-        $txtCompOs.Text   = $data.computer.os
-        $txtCompUser.Text = 'User: ' + $data.computer.user
-        $txtUptime.Text   = 'Uptime: ' + $data.computer.uptime
+        if ($script:demo) {
+            $txtCompName.Text = 'DESKTOP-VISUAL01'
+            $txtCompOs.Text   = 'Microsoft Windows 11 Pro'
+            $txtCompUser.Text = 'User: DEMO\DemoUser'
+            $txtUptime.Text   = 'Uptime: 1.02:33:11'
+        }
+        else {
+            $txtCompName.Text = $data.computer.name
+            $txtCompOs.Text   = $data.computer.os
+            $txtCompUser.Text = 'User: ' + $data.computer.user
+            $txtUptime.Text   = 'Uptime: ' + $data.computer.uptime
+        }
 
         # CPU card
         $load = [double]$data.cpu.loadPercent
