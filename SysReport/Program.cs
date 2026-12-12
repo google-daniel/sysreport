@@ -27,6 +27,70 @@ static class Program
         public long Idle, Kernel, User;
         public Dictionary<int, ProcInfo> Proc = new Dictionary<int, ProcInfo>();
         public Dictionary<string, NetInfo> Net = new Dictionary<string, NetInfo>();
+        public double GpuUtil = -1;
+        public double GpuMem = -1;
+    }
+
+    // GPU Engine counter instances are discovered lazily and cached
+    static List<PerformanceCounter> gpuUtilCounters = null;
+    static List<PerformanceCounter> gpuMemCounters = null;
+    static DateTime gpuCounterRefresh = DateTime.MinValue;
+
+    static void RefreshGpuCounters()
+    {
+        gpuUtilCounters = new List<PerformanceCounter>();
+        gpuMemCounters = new List<PerformanceCounter>();
+        try
+        {
+            var cat = new PerformanceCounterCategory("GPU Engine");
+            foreach (var inst in cat.GetInstanceNames())
+            {
+                if (inst.Contains("engtype_3D") || inst.Contains("engtype_VideoDecode") ||
+                    inst.Contains("engtype_VideoEncode") || inst.Contains("engtype_Copy"))
+                {
+                    try { gpuUtilCounters.Add(new PerformanceCounter("GPU Engine", "Utilization Percentage", inst, true)); }
+                    catch { }
+                }
+            }
+            foreach (var inst in cat.GetInstanceNames())
+            {
+                if (inst.StartsWith("luid_") && !inst.Contains("engtype"))
+                {
+                    try { gpuMemCounters.Add(new PerformanceCounter("GPU Adapter Memory", "Dedicated Usage", inst, true)); }
+                    catch { }
+                }
+            }
+            gpuCounterRefresh = DateTime.Now;
+        }
+        catch { gpuUtilCounters = null; }
+    }
+
+    static double ReadGpuUtil()
+    {
+        if (gpuUtilCounters == null || gpuUtilCounters.Count == 0)
+        {
+            if ((DateTime.Now - gpuCounterRefresh).TotalSeconds > 30) RefreshGpuCounters();
+            if (gpuUtilCounters == null || gpuUtilCounters.Count == 0) return -1;
+        }
+        double sum = 0;
+        try
+        {
+            foreach (var c in gpuUtilCounters) sum += c.NextValue();
+        }
+        catch { return -1; }
+        return Math.Min(100.0, sum);
+    }
+
+    static double ReadGpuMemMB()
+    {
+        if (gpuMemCounters == null || gpuMemCounters.Count == 0) return -1;
+        double sum = 0;
+        try
+        {
+            foreach (var c in gpuMemCounters) sum += c.NextValue();
+        }
+        catch { return -1; }
+        return Math.Round(sum / 1048576.0, 1);
     }
 
     static Snapshot TakeSnapshot()
@@ -71,6 +135,12 @@ static class Program
         Thread.Sleep(500);
         var snapB = TakeSnapshot();
         double wallSec = Math.Max(0.001, (snapB.Wall - snapA.Wall).TotalSeconds);
+
+        // GPU utilization: average of two instantaneous readings
+        double gpuA = ReadGpuUtil();
+        double gpuB = ReadGpuUtil();
+        double gpuLoad = (gpuA < 0 && gpuB < 0) ? -1 : Math.Round(((gpuA < 0 ? gpuB : gpuA) + (gpuB < 0 ? gpuA : gpuB)) / 2.0, 1);
+        double gpuMem = ReadGpuMemMB();
 
         double cpuLoad = 0;
         long idleD = snapB.Idle - snapA.Idle;
@@ -119,6 +189,11 @@ static class Program
                 uptime = TimeSpan.FromMilliseconds(Environment.TickCount64).ToString(@"d\.hh\:mm\:ss"),
             },
             ["cpu"] = new { cores = Environment.ProcessorCount, loadPercent = cpuLoad },
+            ["gpu"] = new
+            {
+                utilizationPercent = gpuLoad,
+                memoryMB = gpuMem >= 0 ? gpuMem : (object)null,
+            },
             ["processCpu"] = processCpu,
             ["netRate"] = netRate,
             ["memory"] = GetMemoryInfo(),

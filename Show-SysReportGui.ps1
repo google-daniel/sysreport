@@ -543,6 +543,21 @@ $xaml = @'
             <Border Style="{StaticResource ModernCard}" Margin="0,0,0,12">
               <StackPanel>
                 <Grid Margin="0,0,0,4">
+                  <TextBlock Text="GPU" Style="{StaticResource CardTitle}" Margin="0" VerticalAlignment="Center"/>
+                  <Border x:Name="chipGpu" Background="{DynamicResource Brush.BannerOk}" CornerRadius="9"
+                          Padding="9,2" HorizontalAlignment="Right">
+                    <TextBlock x:Name="chipGpuText" Text="n/a" FontSize="11" FontWeight="Medium"
+                               Foreground="{DynamicResource Brush.TextMuted}"/>
+                  </Border>
+                </Grid>
+                <TextBlock x:Name="txtGpuPct" FontSize="28" FontWeight="Medium" Foreground="{DynamicResource Brush.TextSecondary}">n/a</TextBlock>
+                <ProgressBar x:Name="barGpu" Minimum="0" Maximum="100" Foreground="{DynamicResource Brush.TextSecondary}" Margin="0,10,0,0"/>
+                <TextBlock x:Name="txtGpuModel" Text="GPU" Foreground="{DynamicResource Brush.TextMuted}" FontSize="13" Margin="0,10,0,0"/>
+              </StackPanel>
+            </Border>
+            <Border Style="{StaticResource ModernCard}" Margin="0,0,0,12">
+              <StackPanel>
+                <Grid Margin="0,0,0,4">
                   <TextBlock Text="MEMORY" Style="{StaticResource CardTitle}" Margin="0" VerticalAlignment="Center"/>
                   <Border x:Name="chipMem" Background="{DynamicResource Brush.BannerOk}" CornerRadius="9"
                           Padding="9,2" HorizontalAlignment="Right">
@@ -957,6 +972,11 @@ $txtDiskMini  = $window.FindName('txtDiskMini')
 $txtHealthBrief = $window.FindName('txtHealthBrief')
 $chipCpu      = $window.FindName('chipCpu')
 $chipCpuText  = $window.FindName('chipCpuText')
+$barGpu       = $window.FindName('barGpu')
+$txtGpuPct    = $window.FindName('txtGpuPct')
+$chipGpu      = $window.FindName('chipGpu')
+$chipGpuText  = $window.FindName('chipGpuText')
+$txtGpuModel  = $window.FindName('txtGpuModel')
 $rbOverview   = $window.FindName('rbOverview')
 $rbDisks      = $window.FindName('rbDisks')
 $rbNetwork    = $window.FindName('rbNetwork')
@@ -2070,11 +2090,28 @@ function Update-Data {
         $chipMemText.Text = switch ($memState) { 2 { 'High' } 1 { 'Elevated' } default { 'Normal' } }
         $chipMemText.Foreground = switch ($memState) { 2 { $script:brushErr } 1 { $script:brushWarnY } default { $script:brushOk } }
 
+        # GPU card
+        if ($null -ne $data.gpu) {
+            $gpuLoad = [double]$data.gpu.utilizationPercent
+            if ($gpuLoad -lt 0) {
+                $txtGpuPct.Text = 'n/a'
+                $barGpu.Value = 0
+                $chipGpuText.Text = 'n/a'
+                $chipGpuText.Foreground = $script:brushInfo
+            } else {
+                $txtGpuPct.Text = ('{0:0.#}%' -f $gpuLoad)
+                $barGpu.Value = [Math]::Min(100.0, $gpuLoad)
+                $barGpu.Foreground = if ($gpuLoad -ge 90) { $script:brushErr } elseif ($gpuLoad -ge 70) { $script:brushWarnY } else { $script:brushCpuLine }
+                $chipGpuText.Text = switch ($gpuLoad) { { $_ -ge 90 } { 'High' } { $_ -ge 70 } { 'Elevated' } default { 'Normal' } }
+                $chipGpuText.Foreground = if ($gpuLoad -ge 90) { $script:brushErr } elseif ($gpuLoad -ge 70) { $script:brushWarnY } else { $script:brushOk }
+            }
+        }
+
         # About tab
         $gpu = 'n/a'
         try {
             $g = Get-CimInstance Win32_VideoController -ErrorAction Stop | Select-Object -First 1
-            if ($g) { $gpu = $g.Name + ' / driver ' + $g.DriverVersion }
+            if ($g) { $gpu = $g.Name + ' / driver ' + $g.DriverVersion; $txtGpuModel.Text = $g.Name }
         } catch { }
         $txtAbout.Text = @"
 Generated   : $($data.generated)
