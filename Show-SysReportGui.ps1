@@ -2363,18 +2363,21 @@ $btnNewChat.Add_Click({
 })
 
 $btnEndpoints.Add_Click({
-    # recreate the dialog each time: a closed WPF Window cannot be shown again
+    # recreate the dialog each time: a closed WPF Window cannot be shown again.
+    # Controls are stored in script scope so Wire-EndpointDialog (and its event
+    # handlers) can see them.
     $dlg = [Windows.Markup.XamlReader]::Parse($dlgXaml)
-    $dlgExisting = $dlg.FindName('cboExisting')
-    $dlgType     = $dlg.FindName('cboType')
-    $txtDName    = $dlg.FindName('txtDName')
-    $txtDUrl     = $dlg.FindName('txtDUrl')
-    $txtDModel   = $dlg.FindName('txtDModel')
-    $pbKey       = $dlg.FindName('pbKey')
-    $btnDSave    = $dlg.FindName('btnDSave')
-    $btnDDelete  = $dlg.FindName('btnDDelete')
-    $btnDClose   = $dlg.FindName('btnDClose')
-    $txtDStatus  = $dlg.FindName('txtDStatus')
+    $script:dlg          = $dlg
+    $script:dlgExisting  = $dlg.FindName('cboExisting')
+    $script:dlgType      = $dlg.FindName('cboType')
+    $script:txtDName     = $dlg.FindName('txtDName')
+    $script:txtDUrl      = $dlg.FindName('txtDUrl')
+    $script:txtDModel    = $dlg.FindName('txtDModel')
+    $script:pbKey        = $dlg.FindName('pbKey')
+    $script:btnDSave     = $dlg.FindName('btnDSave')
+    $script:btnDDelete   = $dlg.FindName('btnDDelete')
+    $script:btnDClose    = $dlg.FindName('btnDClose')
+    $script:txtDStatus   = $dlg.FindName('txtDStatus')
     $dlgType.ItemsSource = @('ollama', 'openai')
     Wire-EndpointDialog
     Populate-EndpointList
