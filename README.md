@@ -16,30 +16,30 @@
 
 </div>
 
-## ✨ Features
+## Features
 
-- 🖥️ **Dashboard** — live CPU / memory bars with status chips, 5-minute history sparklines
-- 💾 **Disks** — per-volume usage at a glance
-- 🌐 **Network** — adapters with live recv/send throughput
-- ⚙️ **Processes** — per-process CPU % sampled via Win32 deltas, searchable
-- 📋 **Events** — last 24 h system log errors & warnings
-- 🔧 **Services** & **Startup** — running state, start type, Run keys + startup folders
-- ❤️ **Health** — SMART storage, battery, thermal zones, WHEA errors, TPM, BIOS/board info
-- 💬 **AI Chat** — ask an LLM about *this machine*, with a live snapshot as context
+- **Dashboard** — live CPU / memory bars with status chips, 5-minute history sparklines
+- **Disks** — per-volume usage at a glance
+- **Network** — adapters with live recv/send throughput
+- **Processes** — per-process CPU % sampled via Win32 deltas, searchable
+- **Events** — last 24 h system log errors & warnings
+- **Services & Startup** — running state, start type, Run keys + startup folders
+- **Health** — SMART storage, battery, thermal zones, WHEA errors, TPM, BIOS/board info
+- **AI Chat** — ask an LLM about *this machine*, with a live snapshot as context
   - **Markdown rendering** (headings, lists, bold, inline code, code blocks)
   - **Custom endpoints** — any OpenAI-compatible API, keys DPAPI-encrypted per user
-- 🌗 **Dark & Light themes** — Google Material Design 3 palette, one-click switch (persisted)
-- 🧭 **Collapsible sidebar** navigation (`Ctrl+B`), page fade animations
+- **Dark & Light themes** — Google Material Design 3 palette, one-click switch (persisted)
+- **Collapsible sidebar** navigation (`Ctrl+B`), page fade animations
 
 | Dark | Light |
 |---|---|
 | ![dark](docs/screenshot-dark.png) | ![light](docs/screenshot-light.png) |
 
-💬 AI Chat (markdown rendered):
+AI Chat (markdown rendered):
 
 ![chat](docs/screenshot-dark-chat.png)
 
-## 🚀 Getting started
+## Getting started
 
 ```powershell
 # 1) Clone
@@ -54,7 +54,7 @@ Requirements: Windows 10/11, PowerShell 5.1+, .NET 8 SDK (auto-detected) — no 
 
 Optional: `Invoke-SysReport.ps1` renders the same data as a colored console report and can export HTML (`-Html`).
 
-## 💬 AI chat setup
+## AI chat setup
 
 Open **AI Chat → Endpoints...** and register any endpoint:
 
@@ -67,7 +67,7 @@ Open **AI Chat → Endpoints...** and register any endpoint:
 
 Then pick the endpoint in the model combo and ask things like *“why is CPU spiking?”* — the assistant receives a live system snapshot (CPU, memory, disks, top processes, health warnings, recent errors) and answers about **this** machine.
 
-## 🏗️ Architecture
+## Architecture
 
 ```
 ┌────────────────────────────┐        ┌──────────────────────────┐
@@ -85,7 +85,7 @@ Then pick the endpoint in the model combo and ask things like *“why is CPU spi
 - **UI** — PowerShell + WPF (XAML), DispatcherTimers (1 s clock / 5 s data / 30 s health / 60 s slow pages)
 - **Chat** — background jobs keep the UI responsive; answers rendered from markdown
 
-## 📂 Project layout
+## Project layout
 
 ```
 sysreport/
@@ -99,7 +99,7 @@ sysreport/
 └── docs/                   # screenshots
 ```
 
-## 📝 Notes
+## Notes
 
 - CPU temperature requires firmware exposure (`MSAcpi_ThermalZoneTemperature`) — many desktops don't publish it
 - TPM info may need admin rights
