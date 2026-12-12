@@ -1,0 +1,13 @@
+# Build artifacts
+SysReport/bin/
+SysReport/obj/
+
+# Generated reports
+report.html
+
+# Runtime secrets/config (endpoints contain DPAPI-encrypted keys, machine-bound)
+ai-endpoints.json
+ui-prefs.json
+
+# Logs
+*.log
