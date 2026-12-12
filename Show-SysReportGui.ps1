@@ -2086,7 +2086,7 @@ function Update-Data {
             if ($memPct -ge 90) { $brushErr }
             elseif ($memPct -ge 70) { $brushWarnY }
             else { $brushMemLine }
-        $txtMemInfo.Text   = 'Used ' + $memPct + '%'
+        $txtMemInfo.Text   = ('{0}%' -f $memPct)
         $txtMemDetail.Text = ('{0} GB total / {1} GB free' -f $data.memory.totalGB, $data.memory.availableGB)
         Add-HistPoint $script:memHist $memPct
 
